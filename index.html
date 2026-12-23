@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>CONTAINMENT // 2D MATRIX PUZZLE</title>
+  <style>
+    :root {
+      --bg: #0f1b26;
+      --bg-deep: #09121a;
+      --panel: rgba(15, 27, 38, 0.90);
+      --panel-elev: rgba(20, 36, 50, 0.94);
+      --cream: #f5e8d1;
+      --cream-dim: rgba(245, 232, 209, 0.55);
+      --teal: #20a5a6;
+      --teal-dim: rgba(32, 165, 166, 0.35);
+      --teal-glow: rgba(32, 165, 166, 0.42);
+      --coral: #dd5639;
+      --coral-dim: rgba(221, 86, 57, 0.35);
+      --coral-glow: rgba(221, 86, 57, 0.5);
+      --font: "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--cream);
+      font-family: var(--font);
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: default;
+    }
+
+    /* Subtle scanline & vignette overlay */
+    .hud-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 50%, transparent 55%, rgba(9, 18, 26, 0.65) 100%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(32, 165, 166, 0.018) 0px,
+          rgba(32, 165, 166, 0.018) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+      z-index: 2;
+    }
+
+    /* Top HUD Bar */
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--teal-dim);
+      box-shadow: 0 0 20px rgba(9, 18, 26, 0.8), inset 0 0 12px rgba(32, 165, 166, 0.08);
+      backdrop-filter: blur(8px);
+      padding: 10px 14px;
+      pointer-events: auto;
+      position: relative;
+    }
+
+    .panel::before, .panel::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-color: var(--teal);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .panel::before {
+      top: -1px;
+      left: -1px;
+      border-width: 2px 0 0 2px;
+    }
+    .panel::after {
+      bottom: -1px;
+      right: -1px;
+      border-width: 0 2px 2px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--teal);
+      box-shadow: 0 0 10px var(--teal);
+      animation: pulse 2s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--cream);
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 16px;
+      font-size: 11px;
+      color: var(--cream-dim);
+      letter-spacing: 0.06em;
+    }
+
+    .stat-val {
+      color: var(--teal);
+      font-weight: 700;
+    }
+
+    .stat-val.warn {
+      color: var(--coral);
+    }
+
+    .controls-panel {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      background: var(--panel-elev);
+      color: var(--cream);
+      border: 1px solid var(--teal-dim);
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-transform: uppercase;
+    }
+
+    .btn:hover {
+      border-color: var(--teal);
+      background: rgba(32, 165, 166, 0.16);
+      box-shadow: 0 0 12px var(--teal-glow);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn.coral {
+      border-color: var(--coral-dim);
+    }
+
+    .btn.coral:hover {
+      border-color: var(--coral);
+      background: rgba(221, 86, 57, 0.16);
+      box-shadow: 0 0 12px var(--coral-glow);
+    }
+
+    /* Bottom Status & Help Bar */
+    .hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hint-pill {
+      background: var(--panel);
+      border: 1px solid var(--teal-dim);
+      padding: 7px 14px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--cream-dim);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      white-space: nowrap;
+    }
+
+    .key-tag {
+      color: var(--cream);
+      border: 1px solid rgba(245, 232, 209, 0.25);
+      padding: 1px 5px;
+      font-size: 10px;
+      margin-right: 4px;
+      background: rgba(245, 232, 209, 0.06);
+    }
+
+    .live-msg {
+      color: var(--teal);
+      font-weight: 700;
+      min-width: 130px;
+      text-align: center;
+    }
+
+    .live-msg.alert {
+      color: var(--coral);
+    }
+
+    /* Progress Bar inside Top-Left Panel */
+    .fill-bar-wrap {
+      margin-top: 8px;
+      height: 4px;
+      width: 100%;
+      background: rgba(245, 232, 209, 0.08);
+      overflow: hidden;
+    }
+
+    .fill-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--teal), var(--cream));
+      box-shadow: 0 0 8px var(--teal-glow);
+      transition: width 0.2s ease;
+    }
+
+    /* Victory Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 18, 26, 0.72);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: var(--panel-elev);
+      border: 1px solid var(--teal);
+      box-shadow: 0 0 40px var(--teal-glow), inset 0 0 24px rgba(32, 165, 166, 0.12);
+      padding: 28px 34px;
+      min-width: 340px;
+      text-align: center;
+      position: relative;
+      transform: translateY(10px);
+      transition: transform 0.25s ease;
+    }
+
+    .modal-backdrop.active .modal-card {
+      transform: translateY(0);
+    }
+
+    .modal-badge {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--teal);
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--cream);
+      margin-bottom: 18px;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+      border-top: 1px solid var(--teal-dim);
+      border-bottom: 1px solid var(--teal-dim);
+      padding: 12px 0;
+    }
+
+    .m-stat-label {
+      font-size: 10px;
+      color: var(--cream-dim);
+      margin-bottom: 4px;
+    }
+
+    .m-stat-num {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--teal);
+    }
+
+    .btn-primary {
+      background: var(--teal);
+      color: var(--bg-deep);
+      border: 1px solid var(--cream);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      padding: 10px 24px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 0 18px var(--teal-glow);
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--cream);
+      color: var(--bg-deep);
+      box-shadow: 0 0 24px rgba(245, 232, 209, 0.5);
+    }
+
+    /* Fallback if Three.js CDN fails offline */
+    #error-banner {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--panel-elev);
+      border: 1px solid var(--coral);
+      padding: 20px 24px;
+      z-index: 99;
+      max-width: 440px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div class="hud-vignette"></div>
+
+  <div class="hud-top">
+    <div class="panel">
+      <div class="brand">
+        <div class="status-dot"></div>
+        <div class="title">CONTAINMENT // MATRIX</div>
+      </div>
+      <div class="stats-row">
+        <div>ROUND <span class="stat-val" id="hud-round">01</span></div>
+        <div>BOX <span class="stat-val" id="hud-box">4×4</span></div>
+        <div>PIECES <span class="stat-val" id="hud-pieces">0/0</span></div>
+        <div>FILLED <span class="stat-val" id="hud-fill">0%</span></div>
+      </div>
+      <div class="fill-bar-wrap">
+        <div class="fill-bar" id="hud-fill-bar"></div>
+      </div>
+    </div>
+
+    <div class="panel controls-panel">
+      <button class="btn" id="btn-sound" title="Toggle Audio">SFX: ON</button>
+      <button class="btn coral" id="btn-reset" title="Return all pieces outside">SCATTER</button>
+      <button class="btn" id="btn-new" title="Generate new randomized puzzle">NEW SECTOR</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="hint-pill">
+      <span><span class="key-tag">LMB</span>DRAG / SNAP</span>
+      <span><span class="key-tag">2×LMB</span>UNSNAP</span>
+      <span><span class="key-tag">RMB</span>ROTATE 90°</span>
+      <span class="live-msg" id="hud-status">SYSTEM READY</span>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="win-modal">
+    <div class="modal-card">
+      <div class="modal-badge">CONTAINMENT PROTOCOL VERIFIED</div>
+      <div class="modal-title">SECTOR SEALED</div>
+      <div class="modal-stats">
+        <div>
+          <div class="m-stat-label">ROUND</div>
+          <div class="m-stat-num" id="win-round">01</div>
+        </div>
+        <div>
+          <div class="m-stat-label">MATRIX</div>
+          <div class="m-stat-num" id="win-box">5×4</div>
+        </div>
+        <div>
+          <div class="m-stat-label">TIME</div>
+          <div class="m-stat-num" id="win-time">00:18</div>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-next-round">NEXT SECTOR [ENTER]</button>
+    </div>
+  </div>
+
+  <div id="error-banner">
+    <strong style="color: var(--coral);">THREE.JS LOAD ERROR</strong><br/><br/>
+    Could not load Three.js from CDN. Please check your internet connection and reload.
+  </div>
+
+  <!-- Three.js UMD build so index.html works directly via file:// with no server -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script>
+  (function () {
+    "use strict";
+
+    if (typeof THREE === "undefined") {
+      document.getElementById("error-banner").style.display = "block";
+      return;
+    }
+
+    // =========================================================================
+    // PALETTE & CONSTANTS
+    // =========================================================================
+    const COLORS = {
+      bg: 0x0f1b26,
+      bgDeep: 0x09121a,
+      panel: 0x0f1b26,
+      panelElev: 0x142432,
+      pieceFill: 0x132535,
+      pieceHover: 0x1a3348,
+      pieceGrouped: 0x152f3d,
+      pieceOverlap: 0x331819,
+      cream: 0xf5e8d1,
+      teal: 0x20a5a6,
+      coral: 0xdd5639,
+      gridMinor: 0x132331,
+      gridMajor: 0x1b3347
+    };
+
+    const SNAP_THRESHOLD = 0.42;     // World grid units for piece-to-piece snap
+    const BOX_SNAP_THRESHOLD = 0.75; // Max distance to nearest grid corner (sqrt(0.5^2+0.5^2) = 0.707)
+
+    // =========================================================================
+    // WEB AUDIO SYNTH (SCI-FI SFX, ZERO EXTERNAL ASSETS)
+    // =========================================================================
+    const AudioFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureCtx() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function tone(freq, endFreq, dur, type = "sine", vol = 0.08) {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      return {
+        toggle() {
+          enabled = !enabled;
+          return enabled;
+        },
+        isEnabled() {
+          return enabled;
+        },
+        pickup() {
+          tone(320, 480, 0.06, "triangle", 0.06);
+        },
+        snap() {
+          tone(520, 880, 0.09, "sine", 0.09);
+          setTimeout(() => tone(880, 1180, 0.07, "triangle", 0.05), 30);
+        },
+        boxSnap() {
+          tone(260, 420, 0.07, "sine", 0.06);
+        },
+        unsnap() {
+          tone(540, 220, 0.11, "sawtooth", 0.06);
+        },
+        rotate() {
+          tone(420, 620, 0.06, "triangle", 0.06);
+        },
+        win() {
+          const notes = [440, 554.37, 659.25, 880];
+          notes.forEach((n, i) => {
+            setTimeout(() => tone(n, n * 1.01, 0.22, "triangle", 0.09), i * 80);
+          });
+        }
+      };
+    })();
+
+    // =========================================================================
+    // QUARTER-TRIANGLE GEOMETRY ENGINE
+    // Each unit cell (cx, cy) has 4 quarter-triangles: N, S, W, E.
+    // Using 2x integer coordinates:
+    //   x0 = 2*cx, x1 = 2*cx + 2, xm = 2*cx + 1
+    //   y0 = 2*cy, y1 = 2*cy + 2, ym = 2*cy + 1
+    // =========================================================================
+    const Q_DIRS = ["N", "S", "W", "E"];
+
+    function qKey(cx, cy, dir) {
+      return `${cx},${cy},${dir}`;
+    }
+
+    function parseQKey(k) {
+      const parts = k.split(",");
+      return { cx: parseInt(parts[0], 10), cy: parseInt(parts[1], 10), dir: parts[2] };
+    }
+
+    // Directed CCW edges in 2x integer space for each quarter-triangle
+    function getQuarterEdges2x(cx, cy, dir) {
+      const x0 = 2 * cx, x1 = x0 + 2, xm = x0 + 1;
+      const y0 = 2 * cy, y1 = y0 + 2, ym = y0 + 1;
+      if (dir === "N") return [[[x1, y1], [x0, y1]], [[x0, y1], [xm, ym]], [[xm, ym], [x1, y1]]];
+      if (dir === "S") return [[[x0, y0], [x1, y0]], [[x1, y0], [xm, ym]], [[xm, ym], [x0, y0]]];
+      if (dir === "W") return [[[x0, y1], [x0, y0]], [[x0, y0], [xm, ym]], [[xm, ym], [x0, y1]]];
+      /* E */          return [[[x1, y0], [x1, y1]], [[x1, y1], [xm, ym]], [[xm, ym], [x1, y0]]];
+    }
+
+    function edgeKey2x(a, b) {
+      return `${a[0]},${a[1]}->${b[0]},${b[1]}`;
+    }
+
+    // Extract outer boundary directed edges (in 2x integer coords) from a set of quarter-triangles
+    function extractBoundaryEdges2x(quarters) {
+      const edgeMap = new Map();
+      for (const q of quarters) {
+        const edges = getQuarterEdges2x(q.cx, q.cy, q.dir);
+        for (const [a, b] of edges) {
+          const rev = edgeKey2x(b, a);
+          if (edgeMap.has(rev)) {
+            edgeMap.delete(rev);
+          } else {
+            edgeMap.set(edgeKey2x(a, b), [a, b]);
+          }
+        }
+      }
+      return Array.from(edgeMap.values());
+    }
+
+    // Build closed polygon loops (in 1x float coords) from directed boundary edges for THREE.Shape
+    function buildPolygonLoops(edges2x) {
+      const nextMap = new Map();
+      for (const [a, b] of edges2x) {
+        const ak = `${a[0]},${a[1]}`;
+        if (!nextMap.has(ak)) nextMap.set(ak, []);
+        nextMap.get(ak).push(b);
+      }
+
+      const used = new Set();
+      const loops = [];
+
+      for (const [a, b] of edges2x) {
+        const ek = edgeKey2x(a, b);
+        if (used.has(ek)) continue;
+
+        const loop = [];
+        let curr = a;
+        let next = b;
+        let guard = 0;
+
+        while (guard++ < 500) {
+          used.add(edgeKey2x(curr, next));
+          loop.push([curr[0] * 0.5, curr[1] * 0.5]);
+
+          const nk = `${next[0]},${next[1]}`;
+          const candidates = nextMap.get(nk) || [];
+          let found = null;
+          for (const cand of candidates) {
+            if (!used.has(edgeKey2x(next, cand))) {
+              found = cand;
+              break;
+            }
+          }
+          if (!found) break;
+          curr = next;
+          next = found;
+          if (curr[0] === a[0] && curr[1] === a[1] && next[0] === b[0] && next[1] === b[1]) {
+            break;
+          }
+        }
+
+        if (loop.length >= 3) {
+          // Simplify collinear points
+          const simplified = [];
+          for (let i = 0; i < loop.length; i++) {
+            const prev = loop[(i - 1 + loop.length) % loop.length];
+            const cur = loop[i];
+            const nxt = loop[(i + 1) % loop.length];
+            const cross = (cur[0] - prev[0]) * (nxt[1] - cur[1]) - (cur[1] - prev[1]) * (nxt[0] - cur[0]);
+            if (Math.abs(cross) > 1e-6) {
+              simplified.push(cur);
+            }
+          }
+          if (simplified.length >= 3) loops.push(simplified);
+        }
+      }
+
+      // Compute signed area so outer CCW loop is first, any holes are CW
+      loops.sort((L1, L2) => Math.abs(signedArea(L2)) - Math.abs(signedArea(L1)));
+      return loops;
+    }
+
+    function signedArea(pts) {
+      let s = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const p1 = pts[i];
+        const p2 = pts[(i + 1) % pts.length];
+        s += p1[0] * p2[1] - p2[0] * p1[1];
+      }
+      return s * 0.5;
+    }
+
+    function pointInPolygon(px, py, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0], yi = poly[i][1];
+        const xj = poly[j][0], yj = poly[j][1];
+        const intersect = ((yi > py) !== (yj > py)) &&
+          (px < (xj - xi) * (py - yi) / (yj - yi + 1e-12) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    // =========================================================================
+    // PROCEDURAL PUZZLE GENERATOR (100% SOLVABLE)
+    // =========================================================================
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generatePuzzle(roundNum) {
+      // Pick box dimensions: mix of squares and rectangles
+      const presets = roundNum === 1
+        ? [[4, 4], [5, 4], [4, 5]]
+        : [[4, 4], [5, 4], [4, 5], [5, 5], [6, 4], [4, 6], [6, 5], [5, 6], [6, 6]];
+      const [W, H] = presets[randInt(0, presets.length - 1)];
+      const area = W * H;
+
+      // Target piece count
+      const desiredPieces = Math.max(4, Math.min(9, Math.round(area / randInt(3, 4)) + (roundNum > 2 ? 1 : 0)));
+
+      // 1. Partition W x H grid into connected polyominoes
+      const owner = Array.from({ length: H }, () => Array(W).fill(-1));
+      const regions = [];
+      const allCells = [];
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) allCells.push([x, y]);
+      }
+
+      // Shuffle cells for seed selection
+      for (let i = allCells.length - 1; i > 0; i--) {
+        const j = randInt(0, i);
+        [allCells[i], allCells[j]] = [allCells[j], allCells[i]];
+      }
+
+      const seedCount = Math.min(desiredPieces, area);
+      for (let i = 0; i < seedCount; i++) {
+        const [sx, sy] = allCells[i];
+        owner[sy][sx] = i;
+        regions.push([[sx, sy]]);
+      }
+
+      // Grow regions randomly until all cells are claimed
+      let unassigned = area - seedCount;
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      while (unassigned > 0) {
+        const order = regions.map((_, idx) => idx);
+        for (let i = order.length - 1; i > 0; i--) {
+          const j = randInt(0, i);
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+        let progressed = false;
+        for (const rIdx of order) {
+          const frontier = [];
+          for (const [cx, cy] of regions[rIdx]) {
+            for (const [dx, dy] of dirs) {
+              const nx = cx + dx, ny = cy + dy;
+              if (nx >= 0 && nx < W && ny >= 0 && ny < H && owner[ny][nx] === -1) {
+                frontier.push([nx, ny]);
+              }
+            }
+          }
+          if (frontier.length > 0) {
+            const [nx, ny] = frontier[randInt(0, frontier.length - 1)];
+            owner[ny][nx] = rIdx;
+            regions[rIdx].push([nx, ny]);
+            unassigned--;
+            progressed = true;
+            if (unassigned === 0) break;
+          }
+        }
+        if (!progressed) break;
+      }
+
+      // Merge any 1-cell regions into smallest neighbor so shapes are interesting
+      for (let rIdx = 0; rIdx < regions.length; rIdx++) {
+        if (regions[rIdx].length === 1 && regions.filter(r => r.length > 0).length > 3) {
+          const [cx, cy] = regions[rIdx][0];
+          let bestNeighbor = -1;
+          let bestLen = 999;
+          for (const [dx, dy] of dirs) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx >= 0 && nx < W && ny >= 0 && ny < H) {
+              const nb = owner[ny][nx];
+              if (nb !== rIdx && regions[nb].length > 0 && regions[nb].length < bestLen) {
+                bestLen = regions[nb].length;
+                bestNeighbor = nb;
+              }
+            }
+          }
+          if (bestNeighbor !== -1) {
+            owner[cy][cx] = bestNeighbor;
+            regions[bestNeighbor].push([cx, cy]);
+            regions[rIdx] = [];
+          }
+        }
+      }
+
+      // Convert non-empty regions to quarter-triangle sets
+      let rawPieces = regions
+        .filter(r => r.length > 0)
+        .map(cells => {
+          const qs = [];
+          for (const [cx, cy] of cells) {
+            for (const dir of Q_DIRS) qs.push({ cx, cy, dir });
+          }
+          return qs;
+        });
+
+      // 2. Inject 1 or 2 diagonal triangle cuts for variety!
+      const numCuts = roundNum === 1 ? 1 : randInt(1, 2);
+      for (let c = 0; c < numCuts; c++) {
+        // Pick a piece with >= 2 cells (4+ quarters) to split one of its cells, or split a 1-cell if any
+        const candidates = rawPieces
+          .map((qs, idx) => ({ qs, idx }))
+          .filter(item => item.qs.length >= 8);
+        if (candidates.length === 0) break;
+
+        const chosen = candidates[randInt(0, candidates.length - 1)];
+        // Group quarters by cell
+        const cellMap = new Map();
+        for (const q of chosen.qs) {
+          const ck = `${q.cx},${q.cy}`;
+          if (!cellMap.has(ck)) cellMap.set(ck, []);
+          cellMap.get(ck).push(q);
+        }
+
+        // Find a cell that is a "leaf" (only 1 orthogonal neighbor in the same piece) so splitting doesn't disconnect the piece
+        const fullCells = Array.from(cellMap.entries()).filter(([, list]) => list.length === 4);
+        let splitCell = null;
+        for (const [ck, list] of fullCells) {
+          const [cx, cy] = ck.split(",").map(Number);
+          let nbCount = 0;
+          let nbDir = null;
+          for (const [dx, dy] of dirs) {
+            if (cellMap.has(`${cx + dx},${cy + dy}`)) {
+              nbCount++;
+              nbDir = [dx, dy];
+            }
+          }
+          if (nbCount === 1) {
+            splitCell = { cx, cy, nbDir };
+            break;
+          }
+        }
+
+        if (splitCell) {
+          const { cx, cy, nbDir } = splitCell;
+          // Choose diagonal slash or backslash such that one half stays connected to nbDir!
+          const useSlash = Math.random() < 0.5;
+          const halfA = useSlash ? ["N", "W"] : ["S", "W"]; // SLASH_UL or BSLASH_LL
+          const halfB = useSlash ? ["S", "E"] : ["N", "E"]; // SLASH_LR or BSLASH_UR
+
+          // Which half touches nbDir?
+          // nbDir = [1,0] (Right) -> touches E; [-1,0] (Left) -> touches W; [0,1] (Up) -> touches N; [0,-1] (Down) -> touches S
+          const touchDir = nbDir[0] === 1 ? "E" : nbDir[0] === -1 ? "W" : nbDir[1] === 1 ? "N" : "S";
+          const keepHalf = halfA.includes(touchDir) ? halfA : halfB;
+          const detachHalf = halfA.includes(touchDir) ? halfB : halfA;
+
+          // Update chosen piece to keep everything except detachHalf of (cx, cy)
+          rawPieces[chosen.idx] = chosen.qs.filter(q => !(q.cx === cx && q.cy === cy && detachHalf.includes(q.dir)));
+          // Add detached triangle as a new piece
+          rawPieces.push(detachHalf.map(dir => ({ cx, cy, dir })));
+        }
+      }
+
+      // Normalize each piece to local (0, 0) bounding box origin
+      const piecesData = rawPieces.map((qs, idx) => {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const q of qs) {
+          minX = Math.min(minX, q.cx);
+          minY = Math.min(minY, q.cy);
+          maxX = Math.max(maxX, q.cx + 1);
+          maxY = Math.max(maxY, q.cy + 1);
+        }
+        const localQuarters = qs.map(q => ({
+          cx: q.cx - minX,
+          cy: q.cy - minY,
+          dir: q.dir
+        }));
+        const edges2x = extractBoundaryEdges2x(localQuarters);
+        const loops = buildPolygonLoops(edges2x);
+        return {
+          id: idx,
+          w: maxX - minX,
+          h: maxY - minY,
+          quarters: localQuarters,
+          edges2x,
+          loops,
+          solvedX: -W / 2 + minX,
+          solvedY: -H / 2 + minY
+        };
+      });
+
+      return { W, H, piecesData };
+    }
+
+    // =========================================================================
+    // THREE.JS SCENE & RENDERER SETUP
+    // =========================================================================
+    const container = document.getElementById("canvas-container");
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(COLORS.bgDeep, 1);
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
+    camera.position.set(0, 0, 100);
+    camera.lookAt(0, 0, 0);
+
+    let viewHalfW = 10;
+    let viewHalfH = 10;
+    const CAM_OFFSET_Y = -0.95; // Shifts target box & pieces higher on screen
+
+    function updateCamera(boxW, boxH) {
+      const aspect = window.innerWidth / window.innerHeight;
+      // Leave generous space around the centered box for pieces
+      const neededH = Math.max(boxH + 7.5, 11.5);
+      const neededW = Math.max(boxW + 10.5, 15.0);
+
+      if (aspect >= neededW / neededH) {
+        viewHalfH = neededH * 0.5;
+        viewHalfW = viewHalfH * aspect;
+      } else {
+        viewHalfW = neededW * 0.5;
+        viewHalfH = viewHalfW / aspect;
+      }
+
+      camera.left = -viewHalfW;
+      camera.right = viewHalfW;
+      camera.top = viewHalfH + CAM_OFFSET_Y;
+      camera.bottom = -viewHalfH + CAM_OFFSET_Y;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // =========================================================================
+    // SCENE LAYERS
+    // =========================================================================
+    const bgGroup = new THREE.Group();
+    const boxGroup = new THREE.Group();
+    const piecesGroup = new THREE.Group();
+    const fxGroup = new THREE.Group();
+    scene.add(bgGroup, boxGroup, piecesGroup, fxGroup);
+
+    function buildBackgroundGrid() {
+      while (bgGroup.children.length) bgGroup.remove(bgGroup.children[0]);
+
+      const extent = 40;
+      const minorVerts = [];
+      const majorVerts = [];
+
+      for (let i = -extent; i <= extent; i += 0.5) {
+        const isMajor = Math.abs(i % 2) < 0.01;
+        const target = isMajor ? majorVerts : minorVerts;
+        target.push(i, -extent, -10, i, extent, -10);
+        target.push(-extent, i, -10, extent, i, -10);
+      }
+
+      const minorGeo = new THREE.BufferGeometry();
+      minorGeo.setAttribute("position", new THREE.Float32BufferAttribute(minorVerts, 3));
+      bgGroup.add(new THREE.LineSegments(minorGeo, new THREE.LineBasicMaterial({ color: COLORS.gridMinor })));
+
+      const majorGeo = new THREE.BufferGeometry();
+      majorGeo.setAttribute("position", new THREE.Float32BufferAttribute(majorVerts, 3));
+      bgGroup.add(new THREE.LineSegments(majorGeo, new THREE.LineBasicMaterial({ color: COLORS.gridMajor })));
+    }
+    buildBackgroundGrid();
+
+    // =========================================================================
+    // GAME STATE
+    // =========================================================================
+    let roundNum = 1;
+    let boxW = 4;
+    let boxH = 4;
+    let pieces = [];
+    let nextGroupId = 1;
+    let roundStartTime = Date.now();
+    let isWon = false;
+
+    // Drag state
+    let dragInfo = null; // { groupId, startWorldX, startWorldY, pieceOffsets: Map<id, {x, y}>, snapCandidate: ... }
+    let hoveredPiece = null;
+
+    // Particle / pulse effects
+    const activePulses = [];
+
+    function spawnPulse(x, y, colorHex, maxRadius = 0.8) {
+      const pts = [];
+      const segs = 24;
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 });
+      const loop = new THREE.LineLoop(geo, mat);
+      loop.position.set(x, y, 5);
+      loop.scale.set(0.1, 0.1, 1);
+      fxGroup.add(loop);
+      activePulses.push({ mesh: loop, age: 0, dur: 0.35, maxRadius });
+    }
+
+    // Snap preview line
+    const snapPreviewMat = new THREE.LineBasicMaterial({
+      color: COLORS.teal,
+      transparent: true,
+      opacity: 0.95
+    });
+    const snapPreviewGeo = new THREE.BufferGeometry();
+    const snapPreviewLines = new THREE.LineSegments(snapPreviewGeo, snapPreviewMat);
+    snapPreviewLines.position.z = 6;
+    snapPreviewLines.visible = false;
+    fxGroup.add(snapPreviewLines);
+
+    // =========================================================================
+    // TARGET BOX VISUALS
+    // =========================================================================
+    let boxBorderMat = null;
+
+    function buildTargetBox(W, H) {
+      while (boxGroup.children.length) boxGroup.remove(boxGroup.children[0]);
+
+      const bw = W / 2, bh = H / 2;
+
+      // Subtle outer coral glow halo
+      const haloPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(W + 0.55, H + 0.55),
+        new THREE.MeshBasicMaterial({ color: COLORS.coral, transparent: true, opacity: 0.08 })
+      );
+      haloPlane.position.set(0, 0, -2.4);
+      boxGroup.add(haloPlane);
+
+      // Recessed dark fill with faint teal tint
+      const bgPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(W, H),
+        new THREE.MeshBasicMaterial({ color: 0x0b1722, transparent: true, opacity: 0.96 })
+      );
+      bgPlane.position.set(0, 0, -2);
+      boxGroup.add(bgPlane);
+
+      // Inner unit grid lines
+      const innerVerts = [];
+      for (let x = 1; x < W; x++) {
+        const wx = -bw + x;
+        innerVerts.push(wx, -bh, -1.5, wx, bh, -1.5);
+      }
+      for (let y = 1; y < H; y++) {
+        const wy = -bh + y;
+        innerVerts.push(-bw, wy, -1.5, bw, wy, -1.5);
+      }
+      if (innerVerts.length > 0) {
+        const innerGeo = new THREE.BufferGeometry();
+        innerGeo.setAttribute("position", new THREE.Float32BufferAttribute(innerVerts, 3));
+        boxGroup.add(new THREE.LineSegments(
+          innerGeo,
+          new THREE.LineBasicMaterial({ color: COLORS.teal, transparent: true, opacity: 0.24 })
+        ));
+      }
+
+      // Subtle center reticle in coral
+      const cLen = 0.28;
+      const reticleVerts = [
+        -cLen, 0, -1.3, cLen, 0, -1.3,
+        0, -cLen, -1.3, 0, cLen, -1.3
+      ];
+      const retGeo = new THREE.BufferGeometry();
+      retGeo.setAttribute("position", new THREE.Float32BufferAttribute(reticleVerts, 3));
+      boxGroup.add(new THREE.LineSegments(
+        retGeo,
+        new THREE.LineBasicMaterial({ color: COLORS.coral, transparent: true, opacity: 0.45 })
+      ));
+
+      // Primary bright teal box border
+      const borderPts = [
+        new THREE.Vector3(-bw, -bh, -1),
+        new THREE.Vector3(bw, -bh, -1),
+        new THREE.Vector3(bw, bh, -1),
+        new THREE.Vector3(-bw, bh, -1)
+      ];
+      boxBorderMat = new THREE.LineBasicMaterial({ color: COLORS.teal, transparent: true, opacity: 0.95 });
+      boxGroup.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(borderPts), boxBorderMat));
+
+      // Secondary outer coral perimeter frame
+      const oPad = 0.08;
+      const outerPts = [
+        new THREE.Vector3(-bw - oPad, -bh - oPad, -1.1),
+        new THREE.Vector3(bw + oPad, -bh - oPad, -1.1),
+        new THREE.Vector3(bw + oPad, bh + oPad, -1.1),
+        new THREE.Vector3(-bw - oPad, bh + oPad, -1.1)
+      ];
+      boxGroup.add(new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints(outerPts),
+        new THREE.LineBasicMaterial({ color: COLORS.coral, transparent: true, opacity: 0.48 })
+      ));
+
+      // Corner sci-fi brackets in coral + mid-edge ticks in cream
+      const bLen = 0.48;
+      const pad = 0.18;
+      const bracketVerts = [
+        // BL
+        -bw - pad, -bh - pad, -0.8, -bw - pad + bLen, -bh - pad, -0.8,
+        -bw - pad, -bh - pad, -0.8, -bw - pad, -bh - pad + bLen, -0.8,
+        // BR
+        bw + pad, -bh - pad, -0.8, bw + pad - bLen, -bh - pad, -0.8,
+        bw + pad, -bh - pad, -0.8, bw + pad, -bh - pad + bLen, -0.8,
+        // TR
+        bw + pad, bh + pad, -0.8, bw + pad - bLen, bh + pad, -0.8,
+        bw + pad, bh + pad, -0.8, bw + pad, bh + pad - bLen, -0.8,
+        // TL
+        -bw - pad, bh + pad, -0.8, -bw - pad + bLen, bh + pad, -0.8,
+        -bw - pad, bh + pad, -0.8, -bw - pad, bh + pad - bLen, -0.8
+      ];
+      const bGeo = new THREE.BufferGeometry();
+      bGeo.setAttribute("position", new THREE.Float32BufferAttribute(bracketVerts, 3));
+      boxGroup.add(new THREE.LineSegments(
+        bGeo,
+        new THREE.LineBasicMaterial({ color: COLORS.coral, transparent: true, opacity: 0.92 })
+      ));
+
+      // Cream mid-edge targeting ticks
+      const tLen = 0.22;
+      const tickVerts = [
+        0, bh + 0.08, -0.8, 0, bh + 0.08 + tLen, -0.8,
+        0, -bh - 0.08, -0.8, 0, -bh - 0.08 - tLen, -0.8,
+        -bw - 0.08, 0, -0.8, -bw - 0.08 - tLen, 0, -0.8,
+        bw + 0.08, 0, -0.8, bw + 0.08 + tLen, 0, -0.8
+      ];
+      const tGeo = new THREE.BufferGeometry();
+      tGeo.setAttribute("position", new THREE.Float32BufferAttribute(tickVerts, 3));
+      boxGroup.add(new THREE.LineSegments(
+        tGeo,
+        new THREE.LineBasicMaterial({ color: COLORS.cream, transparent: true, opacity: 0.75 })
+      ));
+    }
+
+    // =========================================================================
+    // PIECE MESH BUILDER
+    // =========================================================================
+    function buildPieceMeshChildren(group, quarters, edges2x, loops) {
+      while (group.children.length) {
+        const child = group.children[0];
+        group.remove(child);
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) child.material.dispose();
+      }
+
+      // Build THREE.Shape from outer loop (and any holes)
+      const outer = loops[0];
+      const shape = new THREE.Shape();
+      shape.moveTo(outer[0][0], outer[0][1]);
+      for (let i = 1; i < outer.length; i++) {
+        shape.lineTo(outer[i][0], outer[i][1]);
+      }
+      shape.closePath();
+
+      for (let h = 1; h < loops.length; h++) {
+        const holePts = loops[h];
+        const hole = new THREE.Path();
+        hole.moveTo(holePts[0][0], holePts[0][1]);
+        for (let i = 1; i < holePts.length; i++) {
+          hole.lineTo(holePts[i][0], holePts[i][1]);
+        }
+        hole.closePath();
+        shape.holes.push(hole);
+      }
+
+      const fillGeo = new THREE.ShapeGeometry(shape);
+      const fillMat = new THREE.MeshBasicMaterial({
+        color: COLORS.pieceFill,
+        transparent: true,
+        opacity: 0.94
+      });
+      const fillMesh = new THREE.Mesh(fillGeo, fillMat);
+      fillMesh.position.z = 0;
+      group.add(fillMesh);
+
+      // Subtle internal cell/diagonal seam lines
+      const innerEdgeSet = new Set();
+      const outerEdgeSet = new Set(edges2x.map(([a, b]) => edgeKey2x(a, b)));
+      const seamVerts = [];
+      for (const q of quarters) {
+        for (const [a, b] of getQuarterEdges2x(q.cx, q.cy, q.dir)) {
+          const isAxisAligned = (a[0] === b[0] || a[1] === b[1]);
+          const isFullCellGrid = isAxisAligned && (a[0] % 2 === 0 && b[0] % 2 === 0 || a[1] % 2 === 0 && b[1] % 2 === 0);
+          if (!isFullCellGrid) continue;
+          const k1 = edgeKey2x(a, b);
+          const k2 = edgeKey2x(b, a);
+          if (!outerEdgeSet.has(k1) && !outerEdgeSet.has(k2) && !innerEdgeSet.has(k1) && !innerEdgeSet.has(k2)) {
+            innerEdgeSet.add(k1);
+            seamVerts.push(a[0] * 0.5, a[1] * 0.5, 0.05, b[0] * 0.5, b[1] * 0.5, 0.05);
+          }
+        }
+      }
+      if (seamVerts.length > 0) {
+        const seamGeo = new THREE.BufferGeometry();
+        seamGeo.setAttribute("position", new THREE.Float32BufferAttribute(seamVerts, 3));
+        group.add(new THREE.LineSegments(
+          seamGeo,
+          new THREE.LineBasicMaterial({ color: COLORS.teal, transparent: true, opacity: 0.2 })
+        ));
+      }
+
+      // Crisp outer perimeter outline
+      const outVerts = [];
+      for (const [a, b] of edges2x) {
+        outVerts.push(a[0] * 0.5, a[1] * 0.5, 0.1, b[0] * 0.5, b[1] * 0.5, 0.1);
+      }
+      const outGeo = new THREE.BufferGeometry();
+      outGeo.setAttribute("position", new THREE.Float32BufferAttribute(outVerts, 3));
+      const outMat = new THREE.LineBasicMaterial({ color: COLORS.cream });
+      const outLines = new THREE.LineSegments(outGeo, outMat);
+      group.add(outLines);
+
+      return { fillMat, outMat };
+    }
+
+    function createPieceObject(data) {
+      const group = new THREE.Group();
+      const { fillMat, outMat } = buildPieceMeshChildren(group, data.quarters, data.edges2x, data.loops);
+      piecesGroup.add(group);
+
+      return {
+        id: data.id,
+        w: data.w,
+        h: data.h,
+        quarters: data.quarters,
+        edges2x: data.edges2x,
+        loops: data.loops,
+        x: 0,
+        y: 0,
+        homeX: 0,
+        homeY: 0,
+        groupId: nextGroupId++,
+        zOrder: data.id * 0.01,
+        overlapping: false,
+        meshGroup: group,
+        fillMat,
+        outMat
+      };
+    }
+
+    const ROT_DIR_CW = { N: "E", E: "S", S: "W", W: "N" };
+
+    function rotateSinglePieceDataCW(p) {
+      const oldW = p.w;
+      const oldH = p.h;
+      p.quarters = p.quarters.map(q => ({
+        cx: q.cy,
+        cy: oldW - 1 - q.cx,
+        dir: ROT_DIR_CW[q.dir]
+      }));
+      p.w = oldH;
+      p.h = oldW;
+      p.edges2x = extractBoundaryEdges2x(p.quarters);
+      p.loops = buildPolygonLoops(p.edges2x);
+      const mats = buildPieceMeshChildren(p.meshGroup, p.quarters, p.edges2x, p.loops);
+      p.fillMat = mats.fillMat;
+      p.outMat = mats.outMat;
+    }
+
+    function rotateGroupCW(gid) {
+      const gPieces = getGroupPieces(gid);
+      if (gPieces.length === 0) return;
+
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of gPieces) {
+        minX = Math.min(minX, p.x);
+        minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x + p.w);
+        maxY = Math.max(maxY, p.y + p.h);
+      }
+      const gcx = (minX + maxX) * 0.5;
+      const gcy = (minY + maxY) * 0.5;
+
+      for (const p of gPieces) {
+        const ocx = p.x + p.w * 0.5;
+        const ocy = p.y + p.h * 0.5;
+        rotateSinglePieceDataCW(p);
+        const ncx = gcx + (ocy - gcy);
+        const ncy = gcy - (ocx - gcx);
+        p.x = ncx - p.w * 0.5;
+        p.y = ncy - p.h * 0.5;
+        syncPieceTransform(p);
+      }
+
+      // If rotated group is inside/overlapping the target box, keep it aligned to the box grid
+      const overBox = gPieces.some(p =>
+        p.x + p.w > -boxW / 2 + 0.1 && p.x < boxW / 2 - 0.1 &&
+        p.y + p.h > -boxH / 2 + 0.1 && p.y < boxH / 2 - 0.1
+      );
+      if (overBox) {
+        const ref = gPieces[0];
+        const boxOriginX = -boxW / 2;
+        const boxOriginY = -boxH / 2;
+        const sx = (Math.round(ref.x - boxOriginX) + boxOriginX) - ref.x;
+        const sy = (Math.round(ref.y - boxOriginY) + boxOriginY) - ref.y;
+        if (Math.abs(sx) > 1e-4 || Math.abs(sy) > 1e-4) {
+          for (const p of gPieces) {
+            p.x += sx;
+            p.y += sy;
+            syncPieceTransform(p);
+          }
+        }
+      }
+
+      AudioFX.rotate();
+      spawnPulse(gcx, gcy, COLORS.teal, 0.55);
+      setStatus(gPieces.length > 1 ? `ROTATED // ${gPieces.length} PCS` : "ROTATED 90°");
+      updateVisualStates();
+      evaluateBoard();
+    }
+
+    // =========================================================================
+    // SCATTER PIECES OUTSIDE THE TARGET BOX
+    // =========================================================================
+    function scatterPieces(W, H) {
+      const margin = 0.85;
+      const boxHalfW = W / 2;
+      const boxHalfH = H / 2;
+
+      // Randomly rotate pieces first so layout uses their rotated dimensions
+      for (const p of pieces) {
+        const rots = randInt(0, 3);
+        for (let r = 0; r < rots; r++) rotateSinglePieceDataCW(p);
+      }
+
+      // Define candidate zones around the box (left, right, bottom, top)
+      const leftPieces = [];
+      const rightPieces = [];
+      const bottomPieces = [];
+
+      pieces.forEach((p, i) => {
+        if (i % 3 === 0) leftPieces.push(p);
+        else if (i % 3 === 1) rightPieces.push(p);
+        else bottomPieces.push(p);
+      });
+
+      // Place left column
+      let curY = boxHalfH + 0.5;
+      for (const p of leftPieces) {
+        p.homeX = -boxHalfW - margin - p.w - (Math.random() * 0.6);
+        p.homeY = curY - p.h;
+        curY -= (p.h + 0.75);
+      }
+
+      // Place right column
+      curY = boxHalfH + 0.5;
+      for (const p of rightPieces) {
+        p.homeX = boxHalfW + margin + (Math.random() * 0.6);
+        p.homeY = curY - p.h;
+        curY -= (p.h + 0.75);
+      }
+
+      // Place bottom row
+      let totalBottomW = bottomPieces.reduce((acc, p) => acc + p.w + 0.7, -0.7);
+      let curX = -totalBottomW / 2;
+      for (const p of bottomPieces) {
+        p.homeX = curX;
+        p.homeY = -boxHalfH - margin - p.h - (Math.random() * 0.35);
+        curX += p.w + 0.7;
+      }
+
+      // Clamp within visible frustum (accounting for CAM_OFFSET_Y) with padding
+      const pad = 0.4;
+      const minVisY = -viewHalfH + CAM_OFFSET_Y + 0.85;
+      const maxVisY = viewHalfH + CAM_OFFSET_Y - 1.2;
+      for (const p of pieces) {
+        p.homeX = Math.max(-viewHalfW + pad, Math.min(viewHalfW - p.w - pad, p.homeX));
+        p.homeY = Math.max(minVisY, Math.min(maxVisY - p.h, p.homeY));
+        p.x = p.homeX;
+        p.y = p.homeY;
+        p.groupId = nextGroupId++;
+        syncPieceTransform(p);
+      }
+    }
+
+    function syncPieceTransform(p) {
+      p.meshGroup.position.set(p.x, p.y, p.zOrder);
+    }
+
+    // =========================================================================
+    // SNAP, OVERLAP & CONNECTED-COMPONENT LOGIC
+    // =========================================================================
+    function getGroupPieces(gid) {
+      return pieces.filter(p => p.groupId === gid);
+    }
+
+    // Check if piece A at (ax, ay) and piece B at (bx, by) overlap (integer grid-relative or world AABB)
+    function piecesOverlapExact(pA, ax, ay, pB, bx, by) {
+      const dx = Math.round(bx - ax);
+      const dy = Math.round(by - ay);
+      if (Math.abs((bx - ax) - dx) < 0.05 && Math.abs((by - ay) - dy) < 0.05) {
+        const setA = new Set(pA.quarters.map(q => qKey(q.cx, q.cy, q.dir)));
+        for (const q of pB.quarters) {
+          if (setA.has(qKey(q.cx + dx, q.cy + dy, q.dir))) return true;
+        }
+        return false;
+      }
+      // Fallback: world-space quarter-triangle polygon centroid check
+      for (const qa of pA.quarters) {
+        const cxA = ax + qa.cx + (qa.dir === "E" ? 0.75 : qa.dir === "W" ? 0.25 : 0.5);
+        const cyA = ay + qa.cy + (qa.dir === "N" ? 0.75 : qa.dir === "S" ? 0.25 : 0.5);
+        if (cxA > bx && cxA < bx + pB.w && cyA > by && cyA < by + pB.h) {
+          for (const poly of pB.loops) {
+            if (pointInPolygon(cxA - bx, cyA - by, poly)) return true;
+          }
+        }
+      }
+      for (const qb of pB.quarters) {
+        const cxB = bx + qb.cx + (qb.dir === "E" ? 0.75 : qb.dir === "W" ? 0.25 : 0.5);
+        const cyB = by + qb.cy + (qb.dir === "N" ? 0.75 : qb.dir === "S" ? 0.25 : 0.5);
+        if (cxB > ax && cxB < ax + pA.w && cyB > ay && cyB < ay + pA.h) {
+          for (const poly of pA.loops) {
+            if (pointInPolygon(cxB - ax, cyB - ay, poly)) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // Check if piece A at (ax, ay) and piece B at (bx, by) share at least one exterior edge (and return shared edges)
+    function getSharedEdges(pA, ax, ay, pB, bx, by) {
+      const dx = Math.round(bx - ax);
+      const dy = Math.round(by - ay);
+      if (Math.abs((bx - ax) - dx) > 0.05 || Math.abs((by - ay) - dy) > 0.05) return [];
+
+      const edgesA = new Set(pA.edges2x.map(([a, b]) => edgeKey2x(a, b)));
+      const shared = [];
+      for (const [a, b] of pB.edges2x) {
+        const sa = [a[0] + 2 * dx, a[1] + 2 * dy];
+        const sb = [b[0] + 2 * dx, b[1] + 2 * dy];
+        // Opposite direction means touching along edge
+        if (edgesA.has(edgeKey2x(sb, sa))) {
+          shared.push([
+            [ax + sa[0] * 0.5, ay + sa[1] * 0.5],
+            [ax + sb[0] * 0.5, ay + sb[1] * 0.5]
+          ]);
+        }
+      }
+      return shared;
+    }
+
+    function isPieceBoxAligned(p) {
+      const boxOriginX = -boxW / 2;
+      const boxOriginY = -boxH / 2;
+      const gx = Math.round(p.x - boxOriginX);
+      const gy = Math.round(p.y - boxOriginY);
+      return Math.abs((p.x - boxOriginX) - gx) < 0.02 && Math.abs((p.y - boxOriginY) - gy) < 0.02;
+    }
+
+    // Find best snap for dragged group `gid`
+    function findBestSnap(gid) {
+      const gPieces = getGroupPieces(gid);
+      const otherPieces = pieces.filter(p => p.groupId !== gid);
+
+      const groupOverBox = gPieces.some(gp =>
+        gp.x + gp.w > -boxW / 2 + 0.1 && gp.x < boxW / 2 - 0.1 &&
+        gp.y + gp.h > -boxH / 2 + 0.1 && gp.y < boxH / 2 - 0.1
+      );
+
+      let bestPieceSnap = null; // { shiftX, shiftY, dist, targetGroupId, sharedEdges }
+
+      for (const p of gPieces) {
+        for (const q of otherPieces) {
+          // If dragging over the target box, only snap to pieces that are themselves aligned to the box grid
+          if (groupOverBox && !isPieceBoxAligned(q)) continue;
+
+          const rx = Math.round(q.x - p.x);
+          const ry = Math.round(q.y - p.y);
+          const shiftX = (q.x - rx) - p.x;
+          const shiftY = (q.y - ry) - p.y;
+          const dist = Math.hypot(shiftX, shiftY);
+
+          if (dist < SNAP_THRESHOLD && (!bestPieceSnap || dist < bestPieceSnap.dist)) {
+            // Check no overlap with ANY other piece if we shift G by (shiftX, shiftY)
+            let overlaps = false;
+            const sharedEdgesAll = [];
+            for (const gp of gPieces) {
+              for (const op of otherPieces) {
+                if (piecesOverlapExact(gp, gp.x + shiftX, gp.y + shiftY, op, op.x, op.y)) {
+                  overlaps = true;
+                  break;
+                }
+                const se = getSharedEdges(gp, gp.x + shiftX, gp.y + shiftY, op, op.x, op.y);
+                if (se.length > 0) sharedEdgesAll.push(...se);
+              }
+              if (overlaps) break;
+            }
+
+            if (!overlaps && sharedEdgesAll.length > 0) {
+              bestPieceSnap = {
+                shiftX,
+                shiftY,
+                dist,
+                targetGroupId: q.groupId,
+                sharedEdges: sharedEdgesAll
+              };
+            }
+          }
+        }
+      }
+
+      if (bestPieceSnap) {
+        return { type: "piece", ...bestPieceSnap };
+      }
+
+      // Otherwise, check if group is over the target box and close to the box's unit grid
+      const ref = gPieces[0];
+      const boxOriginX = -boxW / 2;
+      const boxOriginY = -boxH / 2;
+      const alignedX = Math.round(ref.x - boxOriginX) + boxOriginX;
+      const alignedY = Math.round(ref.y - boxOriginY) + boxOriginY;
+      const shiftX = alignedX - ref.x;
+      const shiftY = alignedY - ref.y;
+      const dist = Math.hypot(shiftX, shiftY);
+
+      if (dist < BOX_SNAP_THRESHOLD) {
+        // At least one piece of the group should be near/inside the box
+        const nearBox = gPieces.some(gp => {
+          const nx = gp.x + shiftX;
+          const ny = gp.y + shiftY;
+          return nx + gp.w > -boxW / 2 + 0.1 && nx < boxW / 2 - 0.1 &&
+                 ny + gp.h > -boxH / 2 + 0.1 && ny < boxH / 2 - 0.1;
+        });
+
+        if (nearBox) {
+          let overlaps = false;
+          for (const gp of gPieces) {
+            for (const op of otherPieces) {
+              if (piecesOverlapExact(gp, gp.x + shiftX, gp.y + shiftY, op, op.x, op.y)) {
+                overlaps = true;
+                break;
+              }
+            }
+            if (overlaps) break;
+          }
+          if (!overlaps) {
+            return { type: "box", shiftX, shiftY, dist };
+          }
+        }
+      }
+
+      return null;
+    }
+
+    // Merge any groups that are currently touching along an edge (after a snap)
+    function mergeTouchingGroups(gid) {
+      let mergedAny = false;
+      let changed = true;
+      while (changed) {
+        changed = false;
+        const gPieces = getGroupPieces(gid);
+        const others = pieces.filter(p => p.groupId !== gid);
+        for (const gp of gPieces) {
+          for (const op of others) {
+            if (!piecesOverlapExact(gp, gp.x, gp.y, op, op.x, op.y)) {
+              const se = getSharedEdges(gp, gp.x, gp.y, op, op.x, op.y);
+              if (se.length > 0) {
+                const oldGid = op.groupId;
+                for (const p of pieces) {
+                  if (p.groupId === oldGid) p.groupId = gid;
+                }
+                changed = true;
+                mergedAny = true;
+                break;
+              }
+            }
+          }
+          if (changed) break;
+        }
+      }
+      return mergedAny;
+    }
+
+    // Unsnap a single piece on Right-Click and split remaining group into connected components
+    function unsnapPiece(targetPiece) {
+      const oldGid = targetPiece.groupId;
+      const groupMembers = getGroupPieces(oldGid);
+      if (groupMembers.length <= 1) return false;
+
+      // Compute centroid of remaining pieces to nudge detached piece slightly
+      const remaining = groupMembers.filter(p => p.id !== targetPiece.id);
+      let cx = 0, cy = 0;
+      for (const p of remaining) {
+        cx += p.x + p.w * 0.5;
+        cy += p.y + p.h * 0.5;
+      }
+      cx /= remaining.length;
+      cy /= remaining.length;
+
+      const px = targetPiece.x + targetPiece.w * 0.5;
+      const py = targetPiece.y + targetPiece.h * 0.5;
+      let nx = px - cx, ny = py - cy;
+      const len = Math.hypot(nx, ny) || 1;
+      nx /= len;
+      ny /= len;
+
+      targetPiece.groupId = nextGroupId++;
+      targetPiece.x += nx * 0.16;
+      targetPiece.y += ny * 0.16;
+      syncPieceTransform(targetPiece);
+
+      // Split remaining members into connected components via BFS
+      const visited = new Set();
+      for (const start of remaining) {
+        if (visited.has(start.id)) continue;
+        const newGid = nextGroupId++;
+        const queue = [start];
+        visited.add(start.id);
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          cur.groupId = newGid;
+          for (const cand of remaining) {
+            if (!visited.has(cand.id) && getSharedEdges(cur, cur.x, cur.y, cand, cand.x, cand.y).length > 0) {
+              visited.add(cand.id);
+              queue.push(cand);
+            }
+          }
+        }
+      }
+
+      AudioFX.unsnap();
+      spawnPulse(targetPiece.x + targetPiece.w * 0.5, targetPiece.y + targetPiece.h * 0.5, COLORS.coral, 0.75);
+      setStatus("PIECE UNSNAPPED", true);
+      updateVisualStates();
+      evaluateBoard();
+      return true;
+    }
+
+    // =========================================================================
+    // BOARD EVALUATION & WIN CHECK
+    // =========================================================================
+    function updateVisualStates() {
+      // Count group sizes and check overlaps
+      const groupSizes = new Map();
+      for (const p of pieces) {
+        groupSizes.set(p.groupId, (groupSizes.get(p.groupId) || 0) + 1);
+        p.overlapping = false;
+      }
+
+      for (let i = 0; i < pieces.length; i++) {
+        for (let j = i + 1; j < pieces.length; j++) {
+          if (pieces[i].groupId === pieces[j].groupId) continue;
+          if (piecesOverlapExact(pieces[i], pieces[i].x, pieces[i].y, pieces[j], pieces[j].x, pieces[j].y)) {
+            pieces[i].overlapping = true;
+            pieces[j].overlapping = true;
+          }
+        }
+      }
+
+      for (const p of pieces) {
+        const isGrouped = groupSizes.get(p.groupId) > 1;
+        const isDragged = dragInfo && p.groupId === dragInfo.groupId;
+        const isHovered = hoveredPiece && p.groupId === hoveredPiece.groupId;
+
+        if (p.overlapping) {
+          p.fillMat.color.setHex(COLORS.pieceOverlap);
+          p.outMat.color.setHex(COLORS.coral);
+        } else if (isDragged) {
+          p.fillMat.color.setHex(COLORS.pieceHover);
+          p.outMat.color.setHex(COLORS.teal);
+        } else if (isGrouped) {
+          p.fillMat.color.setHex(COLORS.pieceGrouped);
+          p.outMat.color.setHex(isHovered ? COLORS.cream : COLORS.teal);
+        } else {
+          p.fillMat.color.setHex(isHovered ? COLORS.pieceHover : COLORS.pieceFill);
+          p.outMat.color.setHex(isHovered ? COLORS.teal : COLORS.cream);
+        }
+      }
+    }
+
+    function evaluateBoard() {
+      const boxOriginX = -boxW / 2;
+      const boxOriginY = -boxH / 2;
+      const coveredQuarters = new Set();
+      let piecesInsideCount = 0;
+      let anyOverlap = false;
+
+      for (const p of pieces) {
+        if (p.overlapping) anyOverlap = true;
+        const gx = Math.round(p.x - boxOriginX);
+        const gy = Math.round(p.y - boxOriginY);
+        const isAligned = Math.abs((p.x - boxOriginX) - gx) < 0.08 && Math.abs((p.y - boxOriginY) - gy) < 0.08;
+
+        if (isAligned) {
+          let allInBounds = true;
+          for (const q of p.quarters) {
+            const cx = gx + q.cx;
+            const cy = gy + q.cy;
+            if (cx < 0 || cx >= boxW || cy < 0 || cy >= boxH) {
+              allInBounds = false;
+              break;
+            }
+          }
+          if (allInBounds) {
+            piecesInsideCount++;
+            for (const q of p.quarters) {
+              coveredQuarters.add(qKey(gx + q.cx, gy + q.cy, q.dir));
+            }
+          }
+        }
+      }
+
+      const totalQuarters = boxW * boxH * 4;
+      const pct = Math.min(100, Math.round((coveredQuarters.size / totalQuarters) * 100));
+
+      document.getElementById("hud-pieces").textContent = `${piecesInsideCount}/${pieces.length}`;
+      const fillEl = document.getElementById("hud-fill");
+      fillEl.textContent = `${pct}%`;
+      fillEl.className = anyOverlap ? "stat-val warn" : "stat-val";
+      document.getElementById("hud-fill-bar").style.width = `${pct}%`;
+
+      if (anyOverlap) {
+        setStatus("OVERLAP DETECTED", true);
+      }
+
+      if (!isWon && !anyOverlap && piecesInsideCount === pieces.length && coveredQuarters.size === totalQuarters) {
+        triggerWin();
+      }
+    }
+
+    function triggerWin() {
+      isWon = true;
+      AudioFX.win();
+      setStatus("CONTAINMENT 100%");
+      boxBorderMat.color.setHex(COLORS.cream);
+      spawnPulse(0, 0, COLORS.teal, Math.max(boxW, boxH) * 0.9);
+
+      const elapsed = Math.floor((Date.now() - roundStartTime) / 1000);
+      const mins = String(Math.floor(elapsed / 60)).padStart(2, "0");
+      const secs = String(elapsed % 60).padStart(2, "0");
+
+      document.getElementById("win-round").textContent = String(roundNum).padStart(2, "0");
+      document.getElementById("win-box").textContent = `${boxW}×${boxH}`;
+      document.getElementById("win-time").textContent = `${mins}:${secs}`;
+      document.getElementById("win-modal").classList.add("active");
+    }
+
+    let statusTimeout = null;
+    function setStatus(msg, isAlert = false) {
+      const el = document.getElementById("hud-status");
+      el.textContent = msg;
+      el.className = isAlert ? "live-msg alert" : "live-msg";
+      clearTimeout(statusTimeout);
+      if (!isWon) {
+        statusTimeout = setTimeout(() => {
+          el.textContent = "SYSTEM READY";
+          el.className = "live-msg";
+        }, 1800);
+      }
+    }
+
+    // =========================================================================
+    // ROUND MANAGEMENT
+    // =========================================================================
+    function startRound(newRoundNum) {
+      roundNum = newRoundNum;
+      isWon = false;
+      dragInfo = null;
+      hoveredPiece = null;
+      snapPreviewLines.visible = false;
+      document.getElementById("win-modal").classList.remove("active");
+
+      while (piecesGroup.children.length) piecesGroup.remove(piecesGroup.children[0]);
+
+      const puzzle = generatePuzzle(roundNum);
+      boxW = puzzle.W;
+      boxH = puzzle.H;
+
+      updateCamera(boxW, boxH);
+      buildTargetBox(boxW, boxH);
+
+      pieces = puzzle.piecesData.map(d => createPieceObject(d));
+      scatterPieces(boxW, boxH);
+
+      roundStartTime = Date.now();
+      document.getElementById("hud-round").textContent = String(roundNum).padStart(2, "0");
+      document.getElementById("hud-box").textContent = `${boxW}×${boxH}`;
+
+      updateVisualStates();
+      evaluateBoard();
+      setStatus("SECTOR INITIALIZED");
+    }
+
+    function resetCurrentRound() {
+      if (isWon) return;
+      for (const p of pieces) {
+        p.x = p.homeX;
+        p.y = p.homeY;
+        p.groupId = nextGroupId++;
+        syncPieceTransform(p);
+      }
+      AudioFX.unsnap();
+      updateVisualStates();
+      evaluateBoard();
+      setStatus("PIECES SCATTERED");
+    }
+
+    // =========================================================================
+    // INPUT & POINTER INTERACTION (DRAG GROUP + RMB UNSNAP)
+    // =========================================================================
+    function screenToWorld(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
+      return { x: nx * viewHalfW, y: ny * viewHalfH + CAM_OFFSET_Y };
+    }
+
+    function hitTestPiece(wx, wy) {
+      // Check from top-most zOrder down
+      const sorted = [...pieces].sort((a, b) => b.zOrder - a.zOrder);
+      for (const p of sorted) {
+        const lx = wx - p.x;
+        const ly = wy - p.y;
+        if (lx < 0 || lx > p.w || ly < 0 || ly > p.h) continue;
+        for (const poly of p.loops) {
+          if (pointInPolygon(lx, ly, poly)) return p;
+        }
+      }
+      return null;
+    }
+
+    function bringGroupToFront(gid) {
+      let maxZ = 0;
+      for (const p of pieces) maxZ = Math.max(maxZ, p.zOrder);
+      for (const p of pieces) {
+        if (p.groupId === gid) {
+          maxZ += 0.02;
+          p.zOrder = maxZ;
+          syncPieceTransform(p);
+        }
+      }
+    }
+
+    const domEl = renderer.domElement;
+
+    domEl.addEventListener("contextmenu", e => e.preventDefault());
+
+    domEl.addEventListener("pointerdown", e => {
+      if (isWon) return;
+      const w = screenToWorld(e.clientX, e.clientY);
+      const hit = hitTestPiece(w.x, w.y);
+
+      if (e.button === 2) {
+        if (hit) {
+          bringGroupToFront(hit.groupId);
+          rotateGroupCW(hit.groupId);
+        }
+        return;
+      }
+
+      if (e.button !== 0 || !hit) return;
+
+      const gid = hit.groupId;
+      bringGroupToFront(gid);
+
+      const offsets = new Map();
+      for (const p of getGroupPieces(gid)) {
+        offsets.set(p.id, { x: p.x - w.x, y: p.y - w.y });
+      }
+
+      dragInfo = {
+        groupId: gid,
+        pieceOffsets: offsets,
+        snapCandidate: null
+      };
+
+      domEl.setPointerCapture(e.pointerId);
+      container.style.cursor = "grabbing";
+      AudioFX.pickup();
+      updateVisualStates();
+    });
+
+    domEl.addEventListener("dblclick", e => {
+      if (isWon || e.button !== 0) return;
+      const w = screenToWorld(e.clientX, e.clientY);
+      const hit = hitTestPiece(w.x, w.y);
+      if (hit) {
+        unsnapPiece(hit);
+      }
+    });
+
+    domEl.addEventListener("pointermove", e => {
+      const w = screenToWorld(e.clientX, e.clientY);
+
+      if (dragInfo) {
+        const gPieces = getGroupPieces(dragInfo.groupId);
+        for (const p of gPieces) {
+          const off = dragInfo.pieceOffsets.get(p.id);
+          p.x = w.x + off.x;
+          p.y = w.y + off.y;
+          syncPieceTransform(p);
+        }
+
+        const snap = findBestSnap(dragInfo.groupId);
+        dragInfo.snapCandidate = snap;
+
+        if (snap && snap.type === "piece" && snap.sharedEdges.length > 0) {
+          const verts = [];
+          for (const [a, b] of snap.sharedEdges) {
+            verts.push(a[0], a[1], 0, b[0], b[1], 0);
+          }
+          snapPreviewGeo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+          snapPreviewLines.visible = true;
+          setStatus("SNAP LOCK READY");
+        } else {
+          snapPreviewLines.visible = false;
+        }
+
+        updateVisualStates();
+        return;
+      }
+
+      // Hover state
+      const hit = hitTestPiece(w.x, w.y);
+      if (hit !== hoveredPiece) {
+        hoveredPiece = hit;
+        container.style.cursor = hit ? "grab" : "default";
+        updateVisualStates();
+      }
+    });
+
+    function endDrag(e) {
+      if (!dragInfo) return;
+      try { domEl.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      const gid = dragInfo.groupId;
+      const snap = findBestSnap(gid);
+
+      if (snap) {
+        const gPieces = getGroupPieces(gid);
+        for (const p of gPieces) {
+          p.x += snap.shiftX;
+          p.y += snap.shiftY;
+          syncPieceTransform(p);
+        }
+
+        if (snap.type === "piece") {
+          mergeTouchingGroups(gid);
+          AudioFX.snap();
+          const mid = snap.sharedEdges[0];
+          if (mid) {
+            spawnPulse((mid[0][0] + mid[1][0]) * 0.5, (mid[0][1] + mid[1][1]) * 0.5, COLORS.teal, 0.65);
+          }
+          const count = getGroupPieces(gid).length;
+          setStatus(`LOCKED // ${count} PCS`);
+        } else {
+          const merged = mergeTouchingGroups(gid);
+          if (merged) {
+            AudioFX.snap();
+            setStatus(`LOCKED // ${getGroupPieces(gid).length} PCS`);
+          } else {
+            AudioFX.boxSnap();
+          }
+        }
+      }
+
+      dragInfo = null;
+      snapPreviewLines.visible = false;
+      container.style.cursor = hoveredPiece ? "grab" : "default";
+      updateVisualStates();
+      evaluateBoard();
+    }
+
+    domEl.addEventListener("pointerup", endDrag);
+    domEl.addEventListener("pointercancel", endDrag);
+
+    // =========================================================================
+    // UI BUTTONS & RESIZE
+    // =========================================================================
+    document.getElementById("btn-sound").addEventListener("click", function () {
+      const on = AudioFX.toggle();
+      this.textContent = on ? "SFX: ON" : "SFX: OFF";
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", resetCurrentRound);
+    document.getElementById("btn-new").addEventListener("click", () => startRound(roundNum + 1));
+    document.getElementById("btn-next-round").addEventListener("click", () => startRound(roundNum + 1));
+
+    window.addEventListener("keydown", e => {
+      if (isWon && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        startRound(roundNum + 1);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      updateCamera(boxW, boxH);
+    });
+
+    // =========================================================================
+    // ANIMATION LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      for (let i = activePulses.length - 1; i >= 0; i--) {
+        const p = activePulses[i];
+        p.age += dt;
+        const t = p.age / p.dur;
+        if (t >= 1) {
+          fxGroup.remove(p.mesh);
+          p.mesh.geometry.dispose();
+          p.mesh.material.dispose();
+          activePulses.splice(i, 1);
+        } else {
+          const s = 0.1 + t * p.maxRadius;
+          p.mesh.scale.set(s, s, 1);
+          p.mesh.material.opacity = (1 - t) * 0.9;
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Boot first round
+    startRound(1);
+    requestAnimationFrame(animate);
+  })();
+  </script>
+</body>
+</html>
