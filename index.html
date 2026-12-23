@@ -3,22 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>CONTAINMENT // 2D MATRIX PUZZLE</title>
+  <title>ATELIER // TACTILE GEOMETRY</title>
   <style>
     :root {
-      --bg: #0f1b26;
-      --bg-deep: #09121a;
-      --panel: rgba(15, 27, 38, 0.90);
-      --panel-elev: rgba(20, 36, 50, 0.94);
-      --cream: #f5e8d1;
-      --cream-dim: rgba(245, 232, 209, 0.55);
-      --teal: #20a5a6;
-      --teal-dim: rgba(32, 165, 166, 0.35);
-      --teal-glow: rgba(32, 165, 166, 0.42);
-      --coral: #dd5639;
-      --coral-dim: rgba(221, 86, 57, 0.35);
-      --coral-glow: rgba(221, 86, 57, 0.5);
-      --font: "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", monospace;
+      --mat-bg: #131417;
+      --mat-deep: #0b0c0f;
+      --surface: rgba(24, 26, 32, 0.86);
+      --surface-elev: rgba(32, 35, 43, 0.94);
+      --border: rgba(247, 243, 235, 0.12);
+      --border-strong: rgba(247, 243, 235, 0.24);
+      --ivory: #f7f3eb;
+      --ivory-dim: rgba(247, 243, 235, 0.58);
+      --marigold: #eba428;
+      --vermilion: #e85a45;
+      --jade: #24b47e;
+      --cobalt: #3b7cf5;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", monospace;
     }
 
     * {
@@ -33,9 +34,9 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--bg-deep);
-      color: var(--cream);
-      font-family: var(--font);
+      background: var(--mat-deep);
+      color: var(--ivory);
+      font-family: var(--font-sans);
     }
 
     #canvas-container {
@@ -46,137 +47,160 @@
       cursor: default;
     }
 
-    /* Subtle scanline & vignette overlay */
+    /* Soft studio overhead lamp vignette */
     .hud-vignette {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      background:
-        radial-gradient(circle at 50% 50%, transparent 55%, rgba(9, 18, 26, 0.65) 100%),
-        repeating-linear-gradient(
-          0deg,
-          rgba(32, 165, 166, 0.018) 0px,
-          rgba(32, 165, 166, 0.018) 1px,
-          transparent 1px,
-          transparent 3px
-        );
+      background: radial-gradient(circle at 50% 44%, rgba(255, 250, 240, 0.03) 0%, transparent 55%, rgba(7, 8, 10, 0.55) 100%);
       z-index: 2;
     }
 
     /* Top HUD Bar */
     .hud-top {
       position: fixed;
-      top: 16px;
-      left: 16px;
-      right: 16px;
+      top: 18px;
+      left: 20px;
+      right: 20px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 12px;
       pointer-events: none;
       z-index: 10;
     }
 
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--teal-dim);
-      box-shadow: 0 0 20px rgba(9, 18, 26, 0.8), inset 0 0 12px rgba(32, 165, 166, 0.08);
-      backdrop-filter: blur(8px);
-      padding: 10px 14px;
+    .pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 10px 16px;
       pointer-events: auto;
-      position: relative;
-    }
-
-    .panel::before, .panel::after {
-      content: "";
-      position: absolute;
-      width: 8px;
-      height: 8px;
-      border-color: var(--teal);
-      border-style: solid;
-      pointer-events: none;
-    }
-    .panel::before {
-      top: -1px;
-      left: -1px;
-      border-width: 2px 0 0 2px;
-    }
-    .panel::after {
-      bottom: -1px;
-      right: -1px;
-      border-width: 0 2px 2px 0;
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-bottom: 6px;
     }
 
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      background: var(--teal);
-      box-shadow: 0 0 10px var(--teal);
-      animation: pulse 2s infinite ease-in-out;
+    .logo-mark {
+      display: flex;
+      align-items: center;
+      gap: 3px;
     }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
+    .logo-mark span {
+      display: block;
+      height: 12px;
+    }
+    .logo-mark .lm-sq { width: 12px; background: var(--vermilion); border-radius: 2px; }
+    .logo-mark .lm-ci { width: 12px; background: var(--marigold); border-radius: 50%; }
+    .logo-mark .lm-tr {
+      width: 0; height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-bottom: 12px solid var(--cobalt);
     }
 
     .title {
       font-size: 13px;
       font-weight: 700;
-      letter-spacing: 0.14em;
-      color: var(--cream);
+      letter-spacing: 0.08em;
+      color: var(--ivory);
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
     }
 
     .stats-row {
       display: flex;
-      gap: 16px;
+      align-items: center;
+      gap: 14px;
+      font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--cream-dim);
-      letter-spacing: 0.06em;
+      color: var(--ivory-dim);
+      letter-spacing: 0.04em;
     }
 
     .stat-val {
-      color: var(--teal);
+      color: var(--ivory);
       font-weight: 700;
+      margin-left: 3px;
+    }
+
+    .stat-val.accent {
+      color: var(--marigold);
     }
 
     .stat-val.warn {
-      color: var(--coral);
+      color: var(--vermilion);
+    }
+
+    .progress-pill {
+      min-width: 210px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 9px 16px;
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ivory-dim);
+    }
+
+    .fill-bar-wrap {
+      height: 6px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .fill-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--marigold), var(--jade));
+      transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .controls-panel {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
+      padding: 7px 9px;
+      gap: 6px;
     }
 
     .btn {
-      background: var(--panel-elev);
-      color: var(--cream);
-      border: 1px solid var(--teal-dim);
-      font-family: var(--font);
+      background: var(--surface-elev);
+      color: var(--ivory);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-family: var(--font-sans);
       font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.04em;
       padding: 7px 12px;
       cursor: pointer;
-      transition: all 0.15s ease;
-      text-transform: uppercase;
+      transition: all 0.14s ease;
     }
 
     .btn:hover {
-      border-color: var(--teal);
-      background: rgba(32, 165, 166, 0.16);
-      box-shadow: 0 0 12px var(--teal-glow);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.1);
+      transform: translateY(-1px);
     }
 
     .btn:active {
@@ -184,84 +208,71 @@
     }
 
     .btn.coral {
-      border-color: var(--coral-dim);
+      color: #ffb4a8;
+      border-color: rgba(232, 90, 69, 0.35);
     }
 
     .btn.coral:hover {
-      border-color: var(--coral);
-      background: rgba(221, 86, 57, 0.16);
-      box-shadow: 0 0 12px var(--coral-glow);
+      background: rgba(232, 90, 69, 0.18);
+      border-color: var(--vermilion);
     }
 
     /* Bottom Status & Help Bar */
     .hud-bottom {
       position: fixed;
-      bottom: 16px;
+      bottom: 18px;
       left: 50%;
       transform: translateX(-50%);
-      display: flex;
-      align-items: center;
-      gap: 18px;
       z-index: 10;
       pointer-events: none;
     }
 
     .hint-pill {
-      background: var(--panel);
-      border: 1px solid var(--teal-dim);
-      padding: 7px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 8px 18px;
       font-size: 11px;
-      letter-spacing: 0.06em;
-      color: var(--cream-dim);
+      color: var(--ivory-dim);
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
       white-space: nowrap;
     }
 
     .key-tag {
-      color: var(--cream);
-      border: 1px solid rgba(245, 232, 209, 0.25);
-      padding: 1px 5px;
+      color: var(--ivory);
+      font-family: var(--font-mono);
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 5px;
+      padding: 2px 6px;
       font-size: 10px;
-      margin-right: 4px;
-      background: rgba(245, 232, 209, 0.06);
+      margin-right: 6px;
     }
 
     .live-msg {
-      color: var(--teal);
+      font-family: var(--font-mono);
+      color: var(--jade);
       font-weight: 700;
-      min-width: 130px;
-      text-align: center;
+      min-width: 120px;
+      text-align: right;
     }
 
     .live-msg.alert {
-      color: var(--coral);
-    }
-
-    /* Progress Bar inside Top-Left Panel */
-    .fill-bar-wrap {
-      margin-top: 8px;
-      height: 4px;
-      width: 100%;
-      background: rgba(245, 232, 209, 0.08);
-      overflow: hidden;
-    }
-
-    .fill-bar {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--teal), var(--cream));
-      box-shadow: 0 0 8px var(--teal-glow);
-      transition: width 0.2s ease;
+      color: var(--vermilion);
     }
 
     /* Victory Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(9, 18, 26, 0.72);
-      backdrop-filter: blur(5px);
+      background: rgba(11, 12, 15, 0.72);
+      backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -277,88 +288,97 @@
     }
 
     .modal-card {
-      background: var(--panel-elev);
-      border: 1px solid var(--teal);
-      box-shadow: 0 0 40px var(--teal-glow), inset 0 0 24px rgba(32, 165, 166, 0.12);
-      padding: 28px 34px;
+      background: var(--surface-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      padding: 32px 38px;
       min-width: 340px;
       text-align: center;
-      position: relative;
-      transform: translateY(10px);
-      transition: transform 0.25s ease;
+      transform: scale(0.95) translateY(8px);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .modal-backdrop.active .modal-card {
-      transform: translateY(0);
+      transform: scale(1) translateY(0);
     }
 
     .modal-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
       font-size: 10px;
-      letter-spacing: 0.2em;
-      color: var(--teal);
-      margin-bottom: 8px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--jade);
+      background: rgba(36, 180, 126, 0.14);
+      border: 1px solid rgba(36, 180, 126, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 12px;
     }
 
     .modal-title {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      color: var(--cream);
-      margin-bottom: 18px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ivory);
+      margin-bottom: 20px;
     }
 
     .modal-stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 22px;
-      border-top: 1px solid var(--teal-dim);
-      border-bottom: 1px solid var(--teal-dim);
-      padding: 12px 0;
+      gap: 12px;
+      margin-bottom: 24px;
+      background: rgba(0, 0, 0, 0.22);
+      border-radius: 12px;
+      padding: 14px 10px;
     }
 
     .m-stat-label {
+      font-family: var(--font-mono);
       font-size: 10px;
-      color: var(--cream-dim);
+      color: var(--ivory-dim);
       margin-bottom: 4px;
     }
 
     .m-stat-num {
-      font-size: 15px;
+      font-family: var(--font-mono);
+      font-size: 16px;
       font-weight: 700;
-      color: var(--teal);
+      color: var(--marigold);
     }
 
     .btn-primary {
-      background: var(--teal);
-      color: var(--bg-deep);
-      border: 1px solid var(--cream);
-      font-family: var(--font);
-      font-size: 12px;
+      background: var(--ivory);
+      color: var(--mat-deep);
+      border: none;
+      border-radius: 11px;
+      font-family: var(--font-sans);
+      font-size: 13px;
       font-weight: 700;
-      letter-spacing: 0.14em;
-      padding: 10px 24px;
+      letter-spacing: 0.04em;
+      padding: 12px 28px;
       cursor: pointer;
-      text-transform: uppercase;
-      box-shadow: 0 0 18px var(--teal-glow);
+      box-shadow: 0 8px 24px rgba(247, 243, 235, 0.2);
       transition: all 0.15s ease;
     }
 
     .btn-primary:hover {
-      background: var(--cream);
-      color: var(--bg-deep);
-      box-shadow: 0 0 24px rgba(245, 232, 209, 0.5);
+      background: var(--marigold);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 28px rgba(235, 164, 40, 0.35);
     }
 
-    /* Fallback if Three.js CDN fails offline */
     #error-banner {
       display: none;
       position: fixed;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      background: var(--panel-elev);
-      border: 1px solid var(--coral);
+      background: var(--surface-elev);
+      border: 1px solid var(--vermilion);
+      border-radius: 14px;
       padding: 20px 24px;
       z-index: 99;
       max-width: 440px;
@@ -373,49 +393,59 @@
   <div class="hud-vignette"></div>
 
   <div class="hud-top">
-    <div class="panel">
+    <div class="pill">
       <div class="brand">
-        <div class="status-dot"></div>
-        <div class="title">CONTAINMENT // MATRIX</div>
+        <div class="logo-mark">
+          <span class="lm-sq"></span>
+          <span class="lm-ci"></span>
+          <span class="lm-tr"></span>
+        </div>
+        <div class="title">ATELIER // FIT</div>
       </div>
+      <div class="divider-v"></div>
       <div class="stats-row">
-        <div>ROUND <span class="stat-val" id="hud-round">01</span></div>
-        <div>BOX <span class="stat-val" id="hud-box">4×4</span></div>
-        <div>PIECES <span class="stat-val" id="hud-pieces">0/0</span></div>
-        <div>FILLED <span class="stat-val" id="hud-fill">0%</span></div>
+        <div>LVL<span class="stat-val accent" id="hud-round">01</span></div>
+        <div>TRAY<span class="stat-val" id="hud-box">4×4</span></div>
+      </div>
+    </div>
+
+    <div class="pill progress-pill">
+      <div class="progress-top">
+        <span>PIECES <strong id="hud-pieces" style="color:var(--ivory)">0/0</strong></span>
+        <span class="stat-val accent" id="hud-fill">0%</span>
       </div>
       <div class="fill-bar-wrap">
         <div class="fill-bar" id="hud-fill-bar"></div>
       </div>
     </div>
 
-    <div class="panel controls-panel">
+    <div class="pill controls-panel">
       <button class="btn" id="btn-sound" title="Toggle Audio">SFX: ON</button>
       <button class="btn coral" id="btn-reset" title="Return all pieces outside">SCATTER</button>
-      <button class="btn" id="btn-new" title="Generate new randomized puzzle">NEW SECTOR</button>
+      <button class="btn" id="btn-new" title="Generate new randomized puzzle">NEW TRAY</button>
     </div>
   </div>
 
   <div class="hud-bottom">
     <div class="hint-pill">
-      <span><span class="key-tag">LMB</span>DRAG / SNAP</span>
-      <span><span class="key-tag">2×LMB</span>UNSNAP</span>
-      <span><span class="key-tag">RMB</span>ROTATE 90°</span>
-      <span class="live-msg" id="hud-status">SYSTEM READY</span>
+      <span><span class="key-tag">DRAG</span>PLACE &amp; SNAP</span>
+      <span><span class="key-tag">2× CLICK</span>UNSNAP</span>
+      <span><span class="key-tag">RIGHT CLICK</span>ROTATE 90°</span>
+      <span class="live-msg" id="hud-status">READY</span>
     </div>
   </div>
 
   <div class="modal-backdrop" id="win-modal">
     <div class="modal-card">
-      <div class="modal-badge">CONTAINMENT PROTOCOL VERIFIED</div>
-      <div class="modal-title">SECTOR SEALED</div>
+      <div class="modal-badge">100% TRAY FIT</div>
+      <div class="modal-title">PUZZLE COMPLETE</div>
       <div class="modal-stats">
         <div>
-          <div class="m-stat-label">ROUND</div>
+          <div class="m-stat-label">LEVEL</div>
           <div class="m-stat-num" id="win-round">01</div>
         </div>
         <div>
-          <div class="m-stat-label">MATRIX</div>
+          <div class="m-stat-label">TRAY</div>
           <div class="m-stat-num" id="win-box">5×4</div>
         </div>
         <div>
@@ -423,12 +453,12 @@
           <div class="m-stat-num" id="win-time">00:18</div>
         </div>
       </div>
-      <button class="btn-primary" id="btn-next-round">NEXT SECTOR [ENTER]</button>
+      <button class="btn-primary" id="btn-next-round">NEXT PUZZLE [ENTER]</button>
     </div>
   </div>
 
   <div id="error-banner">
-    <strong style="color: var(--coral);">THREE.JS LOAD ERROR</strong><br/><br/>
+    <strong style="color: var(--vermilion);">THREE.JS LOAD ERROR</strong><br/><br/>
     Could not load Three.js from CDN. Please check your internet connection and reload.
   </div>
 
@@ -447,20 +477,31 @@
     // PALETTE & CONSTANTS
     // =========================================================================
     const COLORS = {
-      bg: 0x0f1b26,
-      bgDeep: 0x09121a,
-      panel: 0x0f1b26,
-      panelElev: 0x142432,
-      pieceFill: 0x132535,
-      pieceHover: 0x1a3348,
-      pieceGrouped: 0x152f3d,
-      pieceOverlap: 0x331819,
-      cream: 0xf5e8d1,
-      teal: 0x20a5a6,
-      coral: 0xdd5639,
-      gridMinor: 0x132331,
-      gridMajor: 0x1b3347
+      bg: 0x131417,
+      bgDeep: 0x0b0c0f,
+      ivory: 0xf7f3eb,
+      marigold: 0xeba428,
+      goldGlow: 0xffd166,
+      vermilion: 0xe85a45,
+      jade: 0x24b47e,
+      teal: 0xeba428, // Accent for pulses & snap preview
+      coral: 0xe85a45,
+      pieceOverlap: 0x5c1820,
+      shadow: 0x060709,
+      dotMinor: 0x272a33,
+      dotMajor: 0x454a59
     };
+
+    // Bauhaus / Studio Matte Tile Palette (base, hover)
+    const TILE_PALETTE = [
+      { base: 0xd9533f, hover: 0xeb6956 }, // Vermilion
+      { base: 0xd99621, hover: 0xeba936 }, // Marigold
+      { base: 0x356fd9, hover: 0x4d87ed }, // Cobalt
+      { base: 0x229e6f, hover: 0x2eb884 }, // Jade
+      { base: 0x7e57d4, hover: 0x936ee6 }, // Iris
+      { base: 0xcf4e79, hover: 0xe36690 }, // Rose
+      { base: 0x1c99ad, hover: 0x2ab1c7 }  // Cyan
+    ];
 
     const SNAP_THRESHOLD = 0.42;     // World grid units for piece-to-piece snap
     const BOX_SNAP_THRESHOLD = 0.75; // Max distance to nearest grid corner (sqrt(0.5^2+0.5^2) = 0.707)
@@ -869,7 +910,7 @@
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setClearColor(COLORS.bgDeep, 1);
+    renderer.setClearColor(COLORS.bg, 1);
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -915,24 +956,25 @@
     function buildBackgroundGrid() {
       while (bgGroup.children.length) bgGroup.remove(bgGroup.children[0]);
 
-      const extent = 40;
-      const minorVerts = [];
-      const majorVerts = [];
+      const extent = 36;
+      const minorPts = [];
+      const majorPts = [];
 
-      for (let i = -extent; i <= extent; i += 0.5) {
-        const isMajor = Math.abs(i % 2) < 0.01;
-        const target = isMajor ? majorVerts : minorVerts;
-        target.push(i, -extent, -10, i, extent, -10);
-        target.push(-extent, i, -10, extent, i, -10);
+      for (let x = -extent; x <= extent; x += 0.5) {
+        for (let y = -extent; y <= extent; y += 0.5) {
+          const isMajor = Math.abs(x % 2) < 0.01 && Math.abs(y % 2) < 0.01;
+          const target = isMajor ? majorPts : minorPts;
+          target.push(x, y, -10);
+        }
       }
 
       const minorGeo = new THREE.BufferGeometry();
-      minorGeo.setAttribute("position", new THREE.Float32BufferAttribute(minorVerts, 3));
-      bgGroup.add(new THREE.LineSegments(minorGeo, new THREE.LineBasicMaterial({ color: COLORS.gridMinor })));
+      minorGeo.setAttribute("position", new THREE.Float32BufferAttribute(minorPts, 3));
+      bgGroup.add(new THREE.Points(minorGeo, new THREE.PointsMaterial({ color: COLORS.dotMinor, size: 2.0, sizeAttenuation: false })));
 
       const majorGeo = new THREE.BufferGeometry();
-      majorGeo.setAttribute("position", new THREE.Float32BufferAttribute(majorVerts, 3));
-      bgGroup.add(new THREE.LineSegments(majorGeo, new THREE.LineBasicMaterial({ color: COLORS.gridMajor })));
+      majorGeo.setAttribute("position", new THREE.Float32BufferAttribute(majorPts, 3));
+      bgGroup.add(new THREE.Points(majorGeo, new THREE.PointsMaterial({ color: COLORS.dotMajor, size: 3.0, sizeAttenuation: false })));
     }
     buildBackgroundGrid();
 
@@ -992,23 +1034,23 @@
 
       const bw = W / 2, bh = H / 2;
 
-      // Subtle outer coral glow halo
-      const haloPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(W + 0.55, H + 0.55),
-        new THREE.MeshBasicMaterial({ color: COLORS.coral, transparent: true, opacity: 0.08 })
+      // Machined outer bezel tray
+      const bezelPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(W + 0.44, H + 0.44),
+        new THREE.MeshBasicMaterial({ color: 0x1b1d24, transparent: true, opacity: 0.98 })
       );
-      haloPlane.position.set(0, 0, -2.4);
-      boxGroup.add(haloPlane);
+      bezelPlane.position.set(0, 0, -2.5);
+      boxGroup.add(bezelPlane);
 
-      // Recessed dark fill with faint teal tint
+      // Recessed dark tray interior
       const bgPlane = new THREE.Mesh(
         new THREE.PlaneGeometry(W, H),
-        new THREE.MeshBasicMaterial({ color: 0x0b1722, transparent: true, opacity: 0.96 })
+        new THREE.MeshBasicMaterial({ color: COLORS.bgDeep, transparent: true, opacity: 0.98 })
       );
       bgPlane.position.set(0, 0, -2);
       boxGroup.add(bgPlane);
 
-      // Inner unit grid lines
+      // Subtle inner cell grid lines
       const innerVerts = [];
       for (let x = 1; x < W; x++) {
         const wx = -bw + x;
@@ -1023,35 +1065,34 @@
         innerGeo.setAttribute("position", new THREE.Float32BufferAttribute(innerVerts, 3));
         boxGroup.add(new THREE.LineSegments(
           innerGeo,
-          new THREE.LineBasicMaterial({ color: COLORS.teal, transparent: true, opacity: 0.24 })
+          new THREE.LineBasicMaterial({ color: 0x2c303b, transparent: true, opacity: 0.75 })
         ));
       }
 
-      // Subtle center reticle in coral
-      const cLen = 0.28;
-      const reticleVerts = [
+      // Precision registration crosshair at center
+      const cLen = 0.22;
+      const retGeo = new THREE.BufferGeometry();
+      retGeo.setAttribute("position", new THREE.Float32BufferAttribute([
         -cLen, 0, -1.3, cLen, 0, -1.3,
         0, -cLen, -1.3, 0, cLen, -1.3
-      ];
-      const retGeo = new THREE.BufferGeometry();
-      retGeo.setAttribute("position", new THREE.Float32BufferAttribute(reticleVerts, 3));
+      ], 3));
       boxGroup.add(new THREE.LineSegments(
         retGeo,
-        new THREE.LineBasicMaterial({ color: COLORS.coral, transparent: true, opacity: 0.45 })
+        new THREE.LineBasicMaterial({ color: COLORS.marigold, transparent: true, opacity: 0.45 })
       ));
 
-      // Primary bright teal box border
+      // Crisp warm-ivory tray inner rim
       const borderPts = [
         new THREE.Vector3(-bw, -bh, -1),
         new THREE.Vector3(bw, -bh, -1),
         new THREE.Vector3(bw, bh, -1),
         new THREE.Vector3(-bw, bh, -1)
       ];
-      boxBorderMat = new THREE.LineBasicMaterial({ color: COLORS.teal, transparent: true, opacity: 0.95 });
+      boxBorderMat = new THREE.LineBasicMaterial({ color: COLORS.ivory, transparent: true, opacity: 0.85 });
       boxGroup.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(borderPts), boxBorderMat));
 
-      // Secondary outer coral perimeter frame
-      const oPad = 0.08;
+      // Outer bezel border
+      const oPad = 0.22;
       const outerPts = [
         new THREE.Vector3(-bw - oPad, -bh - oPad, -1.1),
         new THREE.Vector3(bw + oPad, -bh - oPad, -1.1),
@@ -1060,23 +1101,19 @@
       ];
       boxGroup.add(new THREE.LineLoop(
         new THREE.BufferGeometry().setFromPoints(outerPts),
-        new THREE.LineBasicMaterial({ color: COLORS.coral, transparent: true, opacity: 0.48 })
+        new THREE.LineBasicMaterial({ color: 0x353945, transparent: true, opacity: 0.9 })
       ));
 
-      // Corner sci-fi brackets in coral + mid-edge ticks in cream
-      const bLen = 0.48;
-      const pad = 0.18;
+      // Marigold corner alignment pins
+      const bLen = 0.36;
+      const pad = 0.22;
       const bracketVerts = [
-        // BL
         -bw - pad, -bh - pad, -0.8, -bw - pad + bLen, -bh - pad, -0.8,
         -bw - pad, -bh - pad, -0.8, -bw - pad, -bh - pad + bLen, -0.8,
-        // BR
         bw + pad, -bh - pad, -0.8, bw + pad - bLen, -bh - pad, -0.8,
         bw + pad, -bh - pad, -0.8, bw + pad, -bh - pad + bLen, -0.8,
-        // TR
         bw + pad, bh + pad, -0.8, bw + pad - bLen, bh + pad, -0.8,
         bw + pad, bh + pad, -0.8, bw + pad, bh + pad - bLen, -0.8,
-        // TL
         -bw - pad, bh + pad, -0.8, -bw - pad + bLen, bh + pad, -0.8,
         -bw - pad, bh + pad, -0.8, -bw - pad, bh + pad - bLen, -0.8
       ];
@@ -1084,29 +1121,14 @@
       bGeo.setAttribute("position", new THREE.Float32BufferAttribute(bracketVerts, 3));
       boxGroup.add(new THREE.LineSegments(
         bGeo,
-        new THREE.LineBasicMaterial({ color: COLORS.coral, transparent: true, opacity: 0.92 })
-      ));
-
-      // Cream mid-edge targeting ticks
-      const tLen = 0.22;
-      const tickVerts = [
-        0, bh + 0.08, -0.8, 0, bh + 0.08 + tLen, -0.8,
-        0, -bh - 0.08, -0.8, 0, -bh - 0.08 - tLen, -0.8,
-        -bw - 0.08, 0, -0.8, -bw - 0.08 - tLen, 0, -0.8,
-        bw + 0.08, 0, -0.8, bw + 0.08 + tLen, 0, -0.8
-      ];
-      const tGeo = new THREE.BufferGeometry();
-      tGeo.setAttribute("position", new THREE.Float32BufferAttribute(tickVerts, 3));
-      boxGroup.add(new THREE.LineSegments(
-        tGeo,
-        new THREE.LineBasicMaterial({ color: COLORS.cream, transparent: true, opacity: 0.75 })
+        new THREE.LineBasicMaterial({ color: COLORS.marigold, transparent: true, opacity: 0.95 })
       ));
     }
 
     // =========================================================================
     // PIECE MESH BUILDER
     // =========================================================================
-    function buildPieceMeshChildren(group, quarters, edges2x, loops) {
+    function buildPieceMeshChildren(group, quarters, edges2x, loops, paletteEntry) {
       while (group.children.length) {
         const child = group.children[0];
         group.remove(child);
@@ -1135,16 +1157,27 @@
       }
 
       const fillGeo = new THREE.ShapeGeometry(shape);
-      const fillMat = new THREE.MeshBasicMaterial({
-        color: COLORS.pieceFill,
+
+      // Tactile drop shadow underneath each piece
+      const shadowMat = new THREE.MeshBasicMaterial({
+        color: COLORS.shadow,
         transparent: true,
-        opacity: 0.94
+        opacity: 0.55
+      });
+      const shadowMesh = new THREE.Mesh(fillGeo, shadowMat);
+      shadowMesh.position.set(0.06, -0.08, -0.5);
+      group.add(shadowMesh);
+
+      const fillMat = new THREE.MeshBasicMaterial({
+        color: paletteEntry.base,
+        transparent: true,
+        opacity: 0.96
       });
       const fillMesh = new THREE.Mesh(fillGeo, fillMat);
       fillMesh.position.z = 0;
       group.add(fillMesh);
 
-      // Subtle internal cell/diagonal seam lines
+      // Subtle internal cell seam lines in translucent ivory
       const innerEdgeSet = new Set();
       const outerEdgeSet = new Set(edges2x.map(([a, b]) => edgeKey2x(a, b)));
       const seamVerts = [];
@@ -1157,7 +1190,7 @@
           const k2 = edgeKey2x(b, a);
           if (!outerEdgeSet.has(k1) && !outerEdgeSet.has(k2) && !innerEdgeSet.has(k1) && !innerEdgeSet.has(k2)) {
             innerEdgeSet.add(k1);
-            seamVerts.push(a[0] * 0.5, a[1] * 0.5, 0.05, b[0] * 0.5, b[1] * 0.5, 0.05);
+            seamVerts.push(a[0] * 0.5, a[1] * 0.5, 0.04, b[0] * 0.5, b[1] * 0.5, 0.04);
           }
         }
       }
@@ -1166,31 +1199,33 @@
         seamGeo.setAttribute("position", new THREE.Float32BufferAttribute(seamVerts, 3));
         group.add(new THREE.LineSegments(
           seamGeo,
-          new THREE.LineBasicMaterial({ color: COLORS.teal, transparent: true, opacity: 0.2 })
+          new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18 })
         ));
       }
 
       // Crisp outer perimeter outline
       const outVerts = [];
       for (const [a, b] of edges2x) {
-        outVerts.push(a[0] * 0.5, a[1] * 0.5, 0.1, b[0] * 0.5, b[1] * 0.5, 0.1);
+        outVerts.push(a[0] * 0.5, a[1] * 0.5, 0.08, b[0] * 0.5, b[1] * 0.5, 0.08);
       }
       const outGeo = new THREE.BufferGeometry();
       outGeo.setAttribute("position", new THREE.Float32BufferAttribute(outVerts, 3));
-      const outMat = new THREE.LineBasicMaterial({ color: COLORS.cream });
+      const outMat = new THREE.LineBasicMaterial({ color: COLORS.ivory });
       const outLines = new THREE.LineSegments(outGeo, outMat);
       group.add(outLines);
 
-      return { fillMat, outMat };
+      return { fillMat, outMat, shadowMesh };
     }
 
     function createPieceObject(data) {
+      const paletteEntry = TILE_PALETTE[data.id % TILE_PALETTE.length];
       const group = new THREE.Group();
-      const { fillMat, outMat } = buildPieceMeshChildren(group, data.quarters, data.edges2x, data.loops);
+      const { fillMat, outMat, shadowMesh } = buildPieceMeshChildren(group, data.quarters, data.edges2x, data.loops, paletteEntry);
       piecesGroup.add(group);
 
       return {
         id: data.id,
+        paletteEntry,
         w: data.w,
         h: data.h,
         quarters: data.quarters,
@@ -1205,7 +1240,8 @@
         overlapping: false,
         meshGroup: group,
         fillMat,
-        outMat
+        outMat,
+        shadowMesh
       };
     }
 
@@ -1223,9 +1259,10 @@
       p.h = oldW;
       p.edges2x = extractBoundaryEdges2x(p.quarters);
       p.loops = buildPolygonLoops(p.edges2x);
-      const mats = buildPieceMeshChildren(p.meshGroup, p.quarters, p.edges2x, p.loops);
+      const mats = buildPieceMeshChildren(p.meshGroup, p.quarters, p.edges2x, p.loops, p.paletteEntry);
       p.fillMat = mats.fillMat;
       p.outMat = mats.outMat;
+      p.shadowMesh = mats.shadowMesh;
     }
 
     function rotateGroupCW(gid) {
@@ -1346,6 +1383,9 @@
 
     function syncPieceTransform(p) {
       p.meshGroup.position.set(p.x, p.y, p.zOrder);
+      if (p.shadowMesh) {
+        p.shadowMesh.position.z = -0.5 - p.zOrder;
+      }
     }
 
     // =========================================================================
@@ -1622,19 +1662,26 @@
         const isGrouped = groupSizes.get(p.groupId) > 1;
         const isDragged = dragInfo && p.groupId === dragInfo.groupId;
         const isHovered = hoveredPiece && p.groupId === hoveredPiece.groupId;
+        const inTray = isPieceBoxAligned(p) &&
+          p.x >= -boxW / 2 - 0.05 && p.x + p.w <= boxW / 2 + 0.05 &&
+          p.y >= -boxH / 2 - 0.05 && p.y + p.h <= boxH / 2 + 0.05;
+
+        if (p.shadowMesh) {
+          p.shadowMesh.visible = isDragged || (!inTray && !isGrouped);
+        }
 
         if (p.overlapping) {
           p.fillMat.color.setHex(COLORS.pieceOverlap);
-          p.outMat.color.setHex(COLORS.coral);
+          p.outMat.color.setHex(COLORS.vermilion);
         } else if (isDragged) {
-          p.fillMat.color.setHex(COLORS.pieceHover);
-          p.outMat.color.setHex(COLORS.teal);
+          p.fillMat.color.setHex(p.paletteEntry.hover);
+          p.outMat.color.setHex(COLORS.goldGlow);
         } else if (isGrouped) {
-          p.fillMat.color.setHex(COLORS.pieceGrouped);
-          p.outMat.color.setHex(isHovered ? COLORS.cream : COLORS.teal);
+          p.fillMat.color.setHex(isHovered ? p.paletteEntry.hover : p.paletteEntry.base);
+          p.outMat.color.setHex(COLORS.goldGlow);
         } else {
-          p.fillMat.color.setHex(isHovered ? COLORS.pieceHover : COLORS.pieceFill);
-          p.outMat.color.setHex(isHovered ? COLORS.teal : COLORS.cream);
+          p.fillMat.color.setHex(isHovered ? p.paletteEntry.hover : p.paletteEntry.base);
+          p.outMat.color.setHex(isHovered ? COLORS.goldGlow : COLORS.ivory);
         }
       }
     }
@@ -1677,7 +1724,7 @@
       document.getElementById("hud-pieces").textContent = `${piecesInsideCount}/${pieces.length}`;
       const fillEl = document.getElementById("hud-fill");
       fillEl.textContent = `${pct}%`;
-      fillEl.className = anyOverlap ? "stat-val warn" : "stat-val";
+      fillEl.className = anyOverlap ? "stat-val warn" : "stat-val accent";
       document.getElementById("hud-fill-bar").style.width = `${pct}%`;
 
       if (anyOverlap) {
@@ -1692,9 +1739,9 @@
     function triggerWin() {
       isWon = true;
       AudioFX.win();
-      setStatus("CONTAINMENT 100%");
-      boxBorderMat.color.setHex(COLORS.cream);
-      spawnPulse(0, 0, COLORS.teal, Math.max(boxW, boxH) * 0.9);
+      setStatus("100% FIT");
+      boxBorderMat.color.setHex(COLORS.jade);
+      spawnPulse(0, 0, COLORS.jade, Math.max(boxW, boxH) * 0.9);
 
       const elapsed = Math.floor((Date.now() - roundStartTime) / 1000);
       const mins = String(Math.floor(elapsed / 60)).padStart(2, "0");
@@ -1714,7 +1761,7 @@
       clearTimeout(statusTimeout);
       if (!isWon) {
         statusTimeout = setTimeout(() => {
-          el.textContent = "SYSTEM READY";
+          el.textContent = "READY";
           el.className = "live-msg";
         }, 1800);
       }
