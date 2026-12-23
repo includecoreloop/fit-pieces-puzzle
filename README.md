@@ -2,6 +2,8 @@
 
 A 2D geometric spatial-packing puzzle built with Three.js in a single standalone `index.html` file (no server required). Every round generates a randomized square or rectangular tray and a set of interlocking polyomino and triangle pieces.
 
+**Play online:** [https://includecoreloop.github.io/bitmask-operator/](https://includecoreloop.github.io/fit-pieces-puzzle/)
+
 ![ATELIER // FIT](./screenshot.jpg)
 
 ## How to Play
